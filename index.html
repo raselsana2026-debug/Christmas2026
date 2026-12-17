@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Christmas &amp; New Year Celebration — Saint George Church</title>
-<meta name="claude:search" content="Digital invitation to a Christmas and New Year celebration at Saint George Church on 30 December 2026 at 8 PM. Opens with a sealed envelope, a waving Santa peeking from the top, a live countdown, falling snow, flying reindeer and a Christmas carol. Guests type their name and only the admin sees the list.">
+<meta name="claude:search" content="Digital invitation to a Christmas and New Year celebration at Saint George Church on 30 December 2026 at 6:30 PM. Opens with a sealed envelope, a waving Santa peeking from the top, a live countdown, falling snow, flying reindeer and a Christmas carol. Guests type their name and only the admin sees the list.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Cairo:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +41,13 @@ button{background:var(--red);color:#fff;font-weight:700;cursor:pointer}
 #note{font-size:1.15rem;min-height:1.6em}
 #welcome{display:none;font-family:"Mountains of Christmas",cursive;font-size:2.2rem;color:var(--gold);word-break:break-word}
 a{color:var(--gold)}
+#pick{display:block;background:rgba(255,255,255,.15);border:2px dashed var(--gold);border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;font-weight:700}
+#prev{display:none;width:120px;height:120px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);margin:8px auto}
+#adm li{align-items:center}
+#adm li img{width:56px;height:56px;object-fit:cover;border-radius:50%;flex:none;cursor:pointer}
+#adm li img.big{width:200px;height:200px;border-radius:12px}
+#adm li span{flex:1}
+#adm li button.sv{background:var(--green)}
 #lock{background:none;width:auto;opacity:.5;font-size:1.1rem;margin-top:14px}
 #adm{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 #adm .box{background:#10284f;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:85vh;overflow:auto}
@@ -80,13 +87,16 @@ a{color:var(--gold)}
     <div id="cd"><div><b id="d">00</b><span>Days</span></div><div><b id="h">00</b><span>Hours</span></div><div><b id="m">00</b><span>Minutes</span></div><div><b id="s">00</b><span>Seconds</span></div></div></div>
 
   <div class="card"><h2>⛪ The Great Martyr Saint George Church</h2>
-    <p>Wednesday, December 30, 2026<br>8:00 PM</p>
+    <p>Wednesday, December 30, 2026<br>6:30 PM</p>
     <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Saint+George+Church">📍 View on map</a></div>
 
   <div class="card"><h2>🦌 Will you come?</h2>
     <div class="sel"><button id="y" class="on" dir="rtl">هاجي</button><button id="n" dir="rtl">مش هعرف أجي</button></div>
     <p id="note" dir="rtl">اكتب اسمك عشان نستناك 🫵🏻</p>
     <input id="nm" placeholder="Your name" maxlength="60">
+    <label id="pick" for="ph" dir="rtl">📸 ضيف صورتك (اختياري)</label>
+    <input id="ph" type="file" accept="image/*" hidden>
+    <img id="prev" alt="">
     <button id="send">Send 🎁</button>
     <div id="welcome"></div>
     <p id="err"></p></div>
@@ -118,7 +128,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const ADMIN_EMAIL='admin@ras.com'; // نفس الإيميل ده تعمله في Firebase Authentication وتحطه في الـ Rules
 const fdb=firebase.firestore(),auth=firebase.auth();
 const store={pw:true,
- save:v=>fdb.collection('rsvps').add({name:v.name,come:v.come,t:Date.now()}),
+ save:v=>fdb.collection('rsvps').add({name:v.name,come:v.come,t:Date.now(),...(v.photo&&{photo:v.photo})}),
  login:(e,p)=>auth.signInWithEmailAndPassword(e,p),
  del:id=>fdb.collection('rsvps').doc(id).delete(),
  listen:cb=>fdb.collection('rsvps').orderBy('t','desc').onSnapshot(q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))))};
@@ -145,8 +155,8 @@ function music(on){
 $('mus').onclick=()=>music(!mOn);
 $('envelope').onclick=()=>{$('envelope').classList.add('open');music(true);setTimeout(()=>{$('env').classList.add('gone');$('santa').classList.add('in');$('bubble').classList.add('in');setTimeout(()=>$('bubble').classList.remove('in'),7000)},2000)};
 
-// Countdown to 30 Dec 2026, 8 PM Cairo
-const T=new Date('2026-12-30T20:00:00+02:00').getTime(),pad=n=>String(n).padStart(2,'0');
+// Countdown to 30 Dec 2026, 6:30 PM Cairo
+const T=new Date('2026-12-30T18:30:00+02:00').getTime(),pad=n=>String(n).padStart(2,'0');
 function tick(){const r=Math.max(0,T-Date.now())/1000|0;$('d').textContent=pad(r/86400|0);$('h').textContent=pad(r%86400/3600|0);$('m').textContent=pad(r%3600/60|0);$('s').textContent=pad(r%60)}
 tick();setInterval(tick,1000);
 
@@ -157,23 +167,39 @@ for(let i=0;i<90;i++)fl.push({x:Math.random()*2000,y:Math.random()*1000,r:Math.r
 (function a(){c.clearRect(0,0,W,H);c.fillStyle='#fff';c.beginPath();for(const f of fl){f.y+=f.v;f.x+=Math.sin(f.y/40)*.4;if(f.y>H){f.y=-5;f.x=Math.random()*W}const x=f.x%W;c.moveTo(x,f.y);c.arc(x,f.y,f.r,0,7)}c.fill();requestAnimationFrame(a)})();
 
 // RSVP
-let come=true;
+let come=true,photo='',busy=false;
+// تصغير الصورة قبل الإرسال عشان تتحفظ في Firestore
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();
+ i.onload=()=>{const k=Math.min(1,480/Math.max(i.width,i.height)),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;
+  v.getContext('2d').drawImage(i,0,0,v.width,v.height);URL.revokeObjectURL(u);ok(v.toDataURL('image/jpeg',.75))};
+ i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad image'))};i.src=u})}
+function setPhoto(p){photo=p;$('prev').src=p;$('prev').style.display=p?'block':'none';$('pick').textContent=p?'🔄 غير الصورة':'📸 ضيف صورتك (اختياري)'}
+$('ph').onchange=async()=>{const f=$('ph').files[0];if(!f)return;busy=true;$('err').textContent='';
+ try{setPhoto(await shrink(f))}catch(e){setPhoto('');$('err').textContent='Could not read this photo 🙁'}busy=false};
 const NOTE_Y='اكتب اسمك عشان نستناك 🫵🏻',NOTE_N='كان نفسنا نشوفك .. حاول تيجي 🥹';
-function showForm(on){['nm','send','welcome','err'].forEach(i=>$(i).style.display=on?'':'none');if(!on)$('welcome').style.display='none'}
+function showForm(on){['nm','pick','send','welcome','err'].forEach(i=>$(i).style.display=on?'':'none');if(!on)$('welcome').style.display='none';$('prev').style.display=on&&photo?'block':'none'}
 $('y').onclick=()=>{come=true;$('y').classList.add('on');$('n').classList.remove('on');$('note').textContent=NOTE_Y;showForm(true)};
 $('n').onclick=()=>{come=false;$('n').classList.add('on');$('y').classList.remove('on');$('note').textContent=NOTE_N;showForm(false)};
 function rain(){for(let i=0;i<28;i++){const e=document.createElement('span');e.className='fall';e.textContent=['🎁','❄️','⭐','🎄'][i%4];e.style.left=Math.random()*100+'vw';e.style.animationDelay=Math.random()*1.5+'s';document.body.append(e);setTimeout(()=>e.remove(),6000)}}
 $('send').onclick=async()=>{
- if(!come)return;
+ if(!come||busy)return;
  const name=$('nm').value.trim();$('err').textContent='';
  if(!name)return $('err').textContent='Please type your name first 🙂';
- try{await store.save({name,come});
+ try{busy=true;await store.save({name,come,photo});
   const w=$('welcome');w.style.display='block';
   w.textContent='Welcome '+name+' 🎅';rain()
-  $('nm').value=''}
- catch(e){console.error(e);$('err').textContent='Could not send ('+(e.code||e.message)+')'}};
+  $('nm').value='';$('ph').value='';setPhoto('')}
+ catch(e){console.error(e);$('err').textContent='Could not send ('+(e.code||e.message)+')'}
+ busy=false};
 
 // Admin
+// حفظ الصورة على الموبايل: قائمة المشاركة لو متاحة، وإلا تحميل عادي
+async function savePhoto(data,name){
+ const file=(name.replace(/[\\/:*?"<>|]/g,'').trim()||'photo')+'.jpg';
+ const bytes=Uint8Array.from(atob(data.split(',')[1]),ch=>ch.charCodeAt(0));
+ const f=new File([bytes],file,{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 $('lock').onclick=()=>{$('adm').style.display='flex'};
 const close=()=>$('adm').style.display='none';$('cl').onclick=close;$('cl2').onclick=close;
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
@@ -183,6 +209,8 @@ $('go').onclick=async()=>{$('aerr').textContent='';
   store.listen(rows=>{const l=$('list');l.replaceChildren();$('cnt').textContent='Total: '+rows.length;
    rows.forEach(r=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('button');a.textContent=r.name;b.textContent='🗑️';b.setAttribute('aria-label','Delete');
     b.onclick=async()=>{if(!confirm('Delete "'+r.name+'" ?'))return;try{await store.del(r.id)}catch(e){$('aerr').textContent='Delete failed ('+(e.code||e.message)+')'}};
+    if(r.photo&&r.photo.startsWith('data:image/')){const p=document.createElement('img');p.src=r.photo;p.alt=r.name;p.onclick=()=>p.classList.toggle('big');li.append(p);
+     const d=document.createElement('button');d.textContent='💾';d.className='sv';d.setAttribute('aria-label','Save photo');d.onclick=()=>savePhoto(r.photo,r.name);li.append(d)}
     li.append(a,b);l.append(li)})})}
  catch(e){$('aerr').textContent='Access denied.'}};
 </script>

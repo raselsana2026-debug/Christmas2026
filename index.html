@@ -44,6 +44,8 @@ a{color:var(--gold)}
 #adm{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 #adm .box{background:#10284f;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:85vh;overflow:auto}
 #adm li{list-style:none;background:rgba(0,0,0,.3);margin:5px 0;padding:8px;border-radius:8px;display:flex;justify-content:space-between;gap:8px;text-align:left}
+#adm li button{width:auto;margin:0;padding:4px 12px;background:#a30d25;flex:none}
+#adm li span{word-break:break-word}
 #env{position:fixed;inset:0;z-index:40;background:#07122b;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,visibility .8s}
 #env.gone{opacity:0;visibility:hidden}
 .envelope{position:relative;width:290px;height:195px;background:#c8102e;border-radius:8px;cursor:pointer;box-shadow:0 12px 30px #0008;animation:bob 2.5s infinite}
@@ -117,7 +119,8 @@ const fdb=firebase.firestore(),auth=firebase.auth();
 const store={pw:true,
  save:v=>fdb.collection('rsvps').add({name:v.name,come:v.come,t:Date.now()}),
  login:(e,p)=>auth.signInWithEmailAndPassword(e,p),
- listen:cb=>fdb.collection('rsvps').orderBy('t','desc').onSnapshot(q=>cb(q.docs.map(d=>d.data())))};
+ del:id=>fdb.collection('rsvps').doc(id).delete(),
+ listen:cb=>fdb.collection('rsvps').orderBy('t','desc').onSnapshot(q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))))};
 const $=id=>document.getElementById(id);
 // Envelope + music
 let mOn=false,ac,timer,master,osc=[];
@@ -155,15 +158,17 @@ for(let i=0;i<90;i++)fl.push({x:Math.random()*2000,y:Math.random()*1000,r:Math.r
 // RSVP
 let come=true;
 const NOTE_Y='اكتب اسمك عشان نستناك 🫵🏻',NOTE_N='كان نفسنا نشوفك .. حاول تيجي 🥹';
-$('y').onclick=()=>{come=true;$('y').classList.add('on');$('n').classList.remove('on');$('note').textContent=NOTE_Y};
-$('n').onclick=()=>{come=false;$('n').classList.add('on');$('y').classList.remove('on');$('note').textContent=NOTE_N};
+function showForm(on){['nm','send','welcome','err'].forEach(i=>$(i).style.display=on?'':'none');if(!on)$('welcome').style.display='none'}
+$('y').onclick=()=>{come=true;$('y').classList.add('on');$('n').classList.remove('on');$('note').textContent=NOTE_Y;showForm(true)};
+$('n').onclick=()=>{come=false;$('n').classList.add('on');$('y').classList.remove('on');$('note').textContent=NOTE_N;showForm(false)};
 function rain(){for(let i=0;i<28;i++){const e=document.createElement('span');e.className='fall';e.textContent=['🎁','❄️','⭐','🎄'][i%4];e.style.left=Math.random()*100+'vw';e.style.animationDelay=Math.random()*1.5+'s';document.body.append(e);setTimeout(()=>e.remove(),6000)}}
 $('send').onclick=async()=>{
+ if(!come)return;
  const name=$('nm').value.trim();$('err').textContent='';
  if(!name)return $('err').textContent='Please type your name first 🙂';
  try{await store.save({name,come});
   const w=$('welcome');w.style.display='block';
-  if(come){w.textContent='Welcome '+name+' 🎅';rain()}else{w.dir='rtl';w.textContent=NOTE_N}
+  w.textContent='Welcome '+name+' 🎅';rain()
   $('nm').value=''}
  catch(e){console.error(e);$('err').textContent='Could not send ('+(e.code||e.message)+')'}};
 
@@ -174,8 +179,10 @@ $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('go').onclick=async()=>{$('aerr').textContent='';
  try{await store.login(ADMIN_EMAIL,$('pw').value);
   $('login').style.display='none';$('panel').style.display='block';
-  store.listen(rows=>{const l=$('list');l.replaceChildren();$('cnt').textContent='Total: '+rows.length+' · Coming: '+rows.filter(r=>r.come).length;
-   rows.forEach(r=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=r.name;b.textContent=r.come?'✅ Coming':'❌ Can\u2019t come';li.append(a,b);l.append(li)})})}
+  store.listen(rows=>{const l=$('list');l.replaceChildren();$('cnt').textContent='Total: '+rows.length;
+   rows.forEach(r=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('button');a.textContent=r.name;b.textContent='🗑️';b.setAttribute('aria-label','Delete');
+    b.onclick=async()=>{if(!confirm('Delete "'+r.name+'" ?'))return;try{await store.del(r.id)}catch(e){$('aerr').textContent='Delete failed ('+(e.code||e.message)+')'}};
+    li.append(a,b);l.append(li)})})}
  catch(e){$('aerr').textContent='Access denied.'}};
 </script>
 </body>

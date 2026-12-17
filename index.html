@@ -48,6 +48,7 @@ a{color:var(--gold)}
 #adm li img.big{width:200px;height:200px;border-radius:12px}
 #adm li span{flex:1}
 #adm li button.sv{background:var(--green)}
+.pwrap{position:relative}.pwrap input{padding-right:52px}#eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;margin:0;padding:6px 0;background:none;color:#222}
 #lock{background:none;width:auto;opacity:.5;font-size:1.1rem;margin-top:14px}
 #adm{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 #adm .box{background:#10284f;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:85vh;overflow:auto}
@@ -94,7 +95,7 @@ a{color:var(--gold)}
     <div class="sel"><button id="y" class="on" dir="rtl">هاجي</button><button id="n" dir="rtl">مش هعرف أجي</button></div>
     <p id="note" dir="rtl">اكتب اسمك عشان نستناك 🫵🏻</p>
     <input id="nm" placeholder="Your name" maxlength="60">
-    <label id="pick" for="ph" dir="rtl">📸 ضيف صورتك (اختياري)</label>
+    <label id="pick" for="ph" dir="rtl">📸 ضيف صورتك (لازم)</label>
     <input id="ph" type="file" accept="image/*" hidden>
     <img id="prev" alt="">
     <button id="send">Send 🎁</button>
@@ -109,7 +110,7 @@ a{color:var(--gold)}
 </main>
 
 <div id="adm"><div class="box"><h2>🔐 Admin</h2>
-  <div id="login"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="go">Unlock</button><button id="cl" style="background:#555">Close</button></div>
+  <div id="login"><div class="pwrap"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button id="eye" type="button" aria-label="Show password" aria-pressed="false">👁️</button></div><button id="go">Unlock</button><button id="cl" style="background:#555">Close</button></div>
   <div id="panel" style="display:none"><p id="cnt"></p><ul id="list" style="padding:0"></ul><button id="cl2" style="background:#555">Close</button></div><p id="aerr"></p></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -131,7 +132,7 @@ const store={pw:true,
  save:v=>fdb.collection('rsvps').add({name:v.name,come:v.come,t:Date.now(),...(v.photo&&{photo:v.photo})}),
  login:(e,p)=>auth.signInWithEmailAndPassword(e,p),
  del:id=>fdb.collection('rsvps').doc(id).delete(),
- listen:cb=>fdb.collection('rsvps').orderBy('t','desc').onSnapshot(q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))))};
+ listen:(cb,fail)=>fdb.collection('rsvps').orderBy('t','desc').onSnapshot(q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))),fail)};
 const $=id=>document.getElementById(id);
 // Envelope + music
 let mOn=false,ac,timer,master,osc=[];
@@ -173,9 +174,12 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
  i.onload=()=>{const k=Math.min(1,480/Math.max(i.width,i.height)),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;
   v.getContext('2d').drawImage(i,0,0,v.width,v.height);URL.revokeObjectURL(u);ok(v.toDataURL('image/jpeg',.75))};
  i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad image'))};i.src=u})}
-function setPhoto(p){photo=p;$('prev').src=p;$('prev').style.display=p?'block':'none';$('pick').textContent=p?'🔄 غير الصورة':'📸 ضيف صورتك (اختياري)'}
+// رسالة لو مفيش صورة
+function needPhoto(){const a=document.createElement('a');a.href='https://wa.me/201205184844';a.target='_blank';a.rel='noopener';a.textContent='01205184844';a.dir='ltr';a.style.cssText='display:block;font-size:1.4rem';
+ const e=$('err');e.dir='rtl';e.replaceChildren('لازم تضيف صورة 📸',document.createElement('br'),'لو مش هتضيفها هنا، ابعت للرقم ده وتواصل معاه:',a)}
+function setPhoto(p){photo=p;$('prev').src=p;$('prev').style.display=p?'block':'none';$('pick').textContent=p?'🔄 غير الصورة':'📸 ضيف صورتك (لازم)'}
 $('ph').onchange=async()=>{const f=$('ph').files[0];if(!f)return;busy=true;$('err').textContent='';
- try{setPhoto(await shrink(f))}catch(e){setPhoto('');$('err').textContent='Could not read this photo 🙁'}busy=false};
+ try{setPhoto(await shrink(f))}catch(e){setPhoto('');needPhoto()}busy=false};
 const NOTE_Y='اكتب اسمك عشان نستناك 🫵🏻',NOTE_N='كان نفسنا نشوفك .. حاول تيجي 🥹';
 function showForm(on){['nm','pick','send','welcome','err'].forEach(i=>$(i).style.display=on?'':'none');if(!on)$('welcome').style.display='none';$('prev').style.display=on&&photo?'block':'none'}
 $('y').onclick=()=>{come=true;$('y').classList.add('on');$('n').classList.remove('on');$('note').textContent=NOTE_Y;showForm(true)};
@@ -184,7 +188,9 @@ function rain(){for(let i=0;i<28;i++){const e=document.createElement('span');e.c
 $('send').onclick=async()=>{
  if(!come||busy)return;
  const name=$('nm').value.trim();$('err').textContent='';
+ $('welcome').style.display='none';
  if(!name)return $('err').textContent='Please type your name first 🙂';
+ if(!photo)return needPhoto(); // من غير صورة مفيش تسجيل
  try{busy=true;await store.save({name,come,photo});
   const w=$('welcome');w.style.display='block';
   w.textContent='Welcome '+name+' 🎅';rain()
@@ -202,6 +208,7 @@ async function savePhoto(data,name){
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 $('lock').onclick=()=>{$('adm').style.display='flex'};
 const close=()=>$('adm').style.display='none';$('cl').onclick=close;$('cl2').onclick=close;
+$('eye').onclick=()=>{const show=$('pw').type==='password';$('pw').type=show?'text':'password';$('eye').textContent=show?'🙈':'👁️';$('eye').setAttribute('aria-pressed',show)};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 $('go').onclick=async()=>{$('aerr').textContent='';
  try{await store.login(ADMIN_EMAIL,$('pw').value);
@@ -211,8 +218,9 @@ $('go').onclick=async()=>{$('aerr').textContent='';
     b.onclick=async()=>{if(!confirm('Delete "'+r.name+'" ?'))return;try{await store.del(r.id)}catch(e){$('aerr').textContent='Delete failed ('+(e.code||e.message)+')'}};
     if(r.photo&&r.photo.startsWith('data:image/')){const p=document.createElement('img');p.src=r.photo;p.alt=r.name;p.onclick=()=>p.classList.toggle('big');li.append(p);
      const d=document.createElement('button');d.textContent='💾';d.className='sv';d.setAttribute('aria-label','Save photo');d.onclick=()=>savePhoto(r.photo,r.name);li.append(d)}
-    li.append(a,b);l.append(li)})})}
- catch(e){$('aerr').textContent='Access denied.'}};
+    li.append(a,b);l.append(li)})},
+   e=>{$('aerr').textContent='Could not load the list ('+(e.code||e.message)+')'})}
+ catch(e){console.error(e);$('aerr').textContent='Access denied ('+(e.code||e.message)+')'}};
 </script>
 </body>
 </html>

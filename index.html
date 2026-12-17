@@ -25,7 +25,8 @@ h1{font-size:2.5rem;line-height:1.1}h2{font-size:1.6rem}
 #santa.in{transform:none;animation:wave 2.5s 2s infinite}
 @keyframes wave{50%{transform:rotate(-3deg)}}
 #santa img{width:210px;display:block}
-#bubble{position:fixed;top:46px;left:50%;margin-left:112px;z-index:15;background:#fff;color:#c8102e;font-weight:700;padding:8px 12px;border-radius:14px;opacity:0;transition:opacity .5s 1.8s;font-size:.9rem;max-width:130px}
+#bubble{position:fixed;top:calc(178px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:15;background:#fff;color:#c8102e;font-weight:700;padding:10px 16px;border-radius:16px;opacity:0;transition:opacity .5s 1.8s;font-size:1rem;width:max-content;max-width:86vw;text-align:center;box-shadow:0 6px 18px #0006;pointer-events:none}
+#bubble::before{content:'';position:absolute;top:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}
 #bubble.in{opacity:1}
 #sky{height:90px;overflow:hidden;position:relative;margin-top:150px}
 #deer{position:absolute;top:0;width:170px;animation:fly 12s linear infinite}
